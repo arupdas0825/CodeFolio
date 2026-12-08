@@ -113,14 +113,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('codefolio_github_token') ?? undefined : undefined;
-        const headers: Record<string, string> = { Accept: 'application/vnd.github.v3+json' };
-        if (token) headers['Authorization'] = `token ${token}`;
-
-        const res = await fetch(`https://api.github.com/search/users?q=${encodeURIComponent(searchQuery.trim())}&per_page=5`, { headers });
+        const res = await fetch(`/api/github/search?kind=people&q=${encodeURIComponent(searchQuery.trim())}`);
         if (res.ok) {
           const json = await res.json();
-          setSearchResults(json.items || []);
+          setSearchResults((json.items || []).slice(0, 5));
           setShowSearchDropdown(true);
         }
       } catch (err) {
@@ -153,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     e.preventDefault();
     if (searchQuery.trim()) {
       setShowSearchDropdown(false);
-      router.push(`/u/${encodeURIComponent(searchQuery.trim().replace(/^@/, ''))}`);
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -318,15 +314,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="flex items-center justify-between rounded-xl p-2 hover:bg-slate-900 transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
-                        <TierAvatar
-                          src={item.avatar_url}
-                          alt={item.login}
-                          tier="Diamond"
-                          size="sm"
-                          className="w-7 h-7 rounded-lg"
-                        />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={item.avatar_url} alt={item.login} className="w-7 h-7 rounded-lg" />
                         <div>
-                          <p className="text-xs font-bold text-white leading-none">{item.login}</p>
+                          <p className="text-xs font-bold text-white leading-none">{item.name || item.login}</p>
                           <p className="text-[10px] text-slate-400 font-mono">github.com/{item.login}</p>
                         </div>
                       </div>

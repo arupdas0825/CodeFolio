@@ -10,6 +10,7 @@ import { getEveryoneFeed, getFeedForUser, getPost } from "@/services/devfeedServ
 import type { DevFeedPost, PostType } from "@/types/devfeed";
 import { ActivityCard, Avatar, DeveloperRow, Empty, ProjectCard, ProjectCover, Tags, Loading, More } from "./SocialUI";
 import { Network } from "./Network";
+import { GitHubSearch } from "./GitHubSearch";
 import { useWorkspace, WorkspaceLinks } from "./Workspace";
 import { Profile } from "./Profile";
 import type { SocialState } from "./useSocial";
@@ -293,21 +294,22 @@ function SearchResults({ search, social }: { search: string; social: SocialState
   const feed = usePostPage(getPage, "search");
   const query = search.trim().toLowerCase();
   const handle = query.replace(/^@/, "");
-  const people = query ? social.people.filter((person) =>
+  const people = query && !social.preview ? social.people.filter((person) =>
     [person.name, person.username, person.headline, ...(person.skills || [])].join(" ").toLowerCase().includes(handle)
   ) : [];
-  const posts = query ? mergePosts(social.posts, feed.posts).filter((post) => post.type === "launch" && isProjectMatch(post, query)) : [];
+  const posts = query && !social.preview ? mergePosts(social.posts, feed.posts).filter((post) => post.type === "launch" && isProjectMatch(post, query)) : [];
   return <>
     <Heading title="Search" description={query ? `Results for “${search}”` : "Find developers and projects."} />
+    <GitHubSearch initialQuery={search} />
     {people.length > 0 && <section className={styles.searchSection}>
-      <h2>Developers</h2>
+      <h2>CodeFolio members</h2>
       <div className={styles.networkGrid}>{people.map((person) => (
         <Link key={person.uid} className={styles.searchPerson} href={`/u/${person.username}`}>
           <Avatar name={person.name} src={person.avatar} size={40} /><div><strong>{person.name}</strong><small>@{person.username}</small></div><ArrowUpRight size={16} />
         </Link>
       ))}</div>
     </section>}
-    {posts.length > 0 && <section className={styles.searchSection}><h2>Projects</h2><div className={styles.projectGrid}>
+    {posts.length > 0 && <section className={styles.searchSection}><h2>CodeFolio projects</h2><div className={styles.projectGrid}>
       {posts.map((post) => <ProjectCard key={post.id} post={post} />)}
     </div></section>}
     {feed.pending && <Loading />}
