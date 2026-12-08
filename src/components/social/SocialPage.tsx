@@ -9,6 +9,7 @@ import { GithubIcon } from "@/components/ui/GithubIcon";
 import { getEveryoneFeed, getFeedForUser, getPost } from "@/services/devfeedService";
 import type { DevFeedPost, PostType } from "@/types/devfeed";
 import { ActivityCard, Avatar, DeveloperRow, Empty, ProjectCard, ProjectCover, Tags, Loading, More } from "./SocialUI";
+import { rankDevelopers } from "./recommendations";
 import { Network } from "./Network";
 import { GitHubSearch } from "./GitHubSearch";
 import { useWorkspace, WorkspaceLinks } from "./Workspace";
@@ -209,7 +210,7 @@ function Discover({ social, requireAuth }: { social: SocialState; requireAuth: (
   const launchQuery = useFeedQuery(!social.preview, "launches");
   const launches = usePostPage(launchQuery, "featured");
   const featured = social.preview ? social.posts.find((post) => post.id === "relay") : mergePosts(social.posts, launches.posts).find((post) => post.type === "launch");
-  const suggestions = social.people.filter((person) => person.uid !== social.user?.uid && !social.following.includes(person.uid)).slice(0, 3);
+  const suggestions = rankDevelopers(social.preview ? [] : social.people, social.currentProfile, social.following).slice(0, 3);
   return <aside className={styles.discover} aria-label="Discover CodeFolio">
     <section className={styles.sidePanel}>
       <div className={styles.sideHeading}><h2>Project spotlight</h2><Rocket size={17} /></div>

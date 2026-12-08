@@ -8,7 +8,7 @@ import {
 } from "@/services/devfeedService";
 import type { CreatePostInput, DevFeedComment, DevFeedPost } from "@/types/devfeed";
 import type { CodefolioUser, PublicProfileDetails, UserProfileDoc } from "@/types/user";
-import { previewPeople, previewPosts, previewUser, type Developer } from "./preview";
+import { type Developer } from "./preview";
 
 const storageKey = "codefolio-social-preview-v1";
 let previewFallback: string | null = null;
@@ -170,9 +170,9 @@ export function useSocial() {
     window.dispatchEvent(new Event(storageKey));
   }
 
-  const user = preview ? previewUser : authUser;
-  const posts = preview ? [...local.posts, ...previewPosts] : recent;
-  const people = preview ? previewPeople : developers;
+  const user = authUser;
+  const posts = preview ? [] : recent;
+  const people = preview ? [] : developers;
   const listedProfile = people.find((person) => person.uid === user?.uid);
   const activeProfile = ownProfile?.username === user?.username ? ownProfile : null;
   const currentProfile = !user ? null : preview && listedProfile ? {
@@ -189,9 +189,9 @@ export function useSocial() {
     uid: user.uid, username: user.username, name: user.displayName || user.username, avatar: user.photoURL,
     github: `https://github.com/${user.username}`,
   };
-  const following = preview ? local.following : liveFollowing;
-  const liked = preview ? local.liked : liveLiked;
-  const savedPosts = preview ? local.saved.flatMap((id) => posts.filter((post) => post.id === id)) : liveSaved;
+  const following = preview ? [] : liveFollowing;
+  const liked = preview ? [] : liveLiked;
+  const savedPosts = preview ? [] : liveSaved;
 
   async function publish(input: CreatePostInput) {
     if (!user) throw new Error("Sign in to publish a post.");
@@ -254,10 +254,11 @@ export function useSocial() {
   }
 
   function commentLocally(postId: string, content: string) {
+    if (!user) return;
     const comment: DevFeedComment = {
-      id: crypto.randomUUID(), postId, authorId: previewUser.uid,
-      authorUsername: previewUser.username, authorDisplayName: previewUser.displayName,
-      authorAvatarUrl: previewUser.photoURL, content, createdAt: new Date().toISOString(),
+      id: crypto.randomUUID(), postId, authorId: user.uid,
+      authorUsername: user.username, authorDisplayName: user.displayName,
+      authorAvatarUrl: user.photoURL, content, createdAt: new Date().toISOString(),
     };
     updatePreview((state) => ({
       ...state, comments: { ...state.comments, [postId]: [...(state.comments[postId] || []), comment] },

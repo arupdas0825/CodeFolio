@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type FormEvent,
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Bell, Bookmark, ChevronDown, House, LayoutGrid, LogOut,
+  ArrowUpRight, Bell, Bookmark, ChevronDown, House, LayoutGrid, LogOut, Compass,
   MessageCircle, Plus, Search, Settings, UserRound, Users, X,
 } from "lucide-react";
 import { useAuthModal } from "@/components/auth/AuthModalContext";
@@ -37,7 +37,7 @@ const navigation = [
   { href: "/feed", title: "Feed", icon: House },
   { href: "/network", title: "Network", icon: Users },
   { href: "/projects", title: "Projects", icon: LayoutGrid },
-  { href: "/saved", title: "Saved", icon: Bookmark },
+  { href: "/explore", title: "Explore", icon: Compass },
 ];
 
 export function Workspace({ children }: { children: ReactNode }) {
@@ -168,6 +168,8 @@ function WorkspaceHeader({ pathname }: { pathname: string }) {
 
 export function WorkspaceLinks() {
   return <footer className={styles.workspaceLinks}>
+    <Link href="/saved">Saved <ArrowUpRight size={12} /></Link>
+    <Link href="/explore">Explore <ArrowUpRight size={12} /></Link>
     <Link href="/jobs">Jobs <ArrowUpRight size={12} /></Link>
     <Link href="/ai">AI tools <ArrowUpRight size={12} /></Link>
     <Link href="/community">Communities <ArrowUpRight size={12} /></Link>

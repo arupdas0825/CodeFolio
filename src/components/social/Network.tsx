@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Bookmark, LayoutGrid, MapPin, Search, Users, UserRound } from "lucide-react";
 import { Avatar, Empty, FollowControl, Loading, Tags } from "./SocialUI";
 import { WorkspaceLinks } from "./Workspace";
+import { rankDevelopers, matchDeveloper } from "./recommendations";
 import type { Developer } from "./preview";
 import type { SocialState } from "./useSocial";
 import styles from "./social.module.css";
@@ -13,7 +14,7 @@ export function Network({ social, requireAuth, initialTab }: { social: SocialSta
   const [filter, setFilter] = useState<"discover" | "following">(initialTab === "following" ? "following" : "discover");
   const [search, setSearch] = useState("");
   const [skill, setSkill] = useState("");
-  const candidates = social.people.filter((person) => person.uid !== social.user?.uid);
+  const candidates = rankDevelopers(social.preview ? [] : social.people, social.currentProfile);
   const skills = [...new Set(candidates.flatMap((person) => person.skills || []))].sort((a, b) => a.localeCompare(b));
   const term = search.trim().toLowerCase().replace(/^@/, "");
   const developers = candidates.filter((person) =>
@@ -31,7 +32,7 @@ export function Network({ social, requireAuth, initialTab }: { social: SocialSta
 
   return <>
     <header className={styles.pageHeading}>
-      <div><h1>Developer network</h1><p>Find people building what you’re curious about.</p></div>
+      <div><h1>Developer network</h1><p>Recommendations use shared declared skills, career interests and company.</p></div>
       {social.preview && <span className={styles.previewBadge}>Preview mode</span>}
     </header>
 
@@ -101,6 +102,8 @@ function DeveloperCard({ person, tone, social, requireAuth }: {
       {person.bio && <p className={styles.directoryBio}>{person.bio}</p>}
       {person.location && <span className={styles.location}><MapPin size={14} />{person.location}</span>}
       <Tags tags={person.skills?.slice(0, 3)} />
+      {matchDeveloper(social.currentProfile, person).shared.length > 0 && <p className="text-sm">Shared skills: {matchDeveloper(social.currentProfile, person).shared.join(", ")}</p>}
+      <Link className={styles.secondary} href={href}>View Profile</Link>
       <div className={styles.directoryAction}><FollowControl person={person} social={social} requireAuth={requireAuth} /></div>
     </div>
   </article>;
