@@ -13,6 +13,7 @@ import { findDeveloper, type SocialState } from "./useSocial";
 import type { Developer } from "./preview";
 import { usePortfolio } from "./portfolio/usePortfolio";
 import { IdentityCard } from "./portfolio/IdentityCard";
+import { GitHubAnalyzer } from "./portfolio/GitHubAnalyzer";
 import {
   ActivityTimeline, ContributionActivity, DeveloperAnalyticsSummary, GitHubOverview, LanguageAnalytics, Milestones, PortfolioSection,
   RepositoryInsights, RepositoryItem, RepositoryShowcase, ShowcasePicker, githubDate, useContributionYear,
@@ -20,7 +21,7 @@ import {
 import styles from "./social.module.css";
 import portfolioStyles from "./portfolio/portfolio.module.css";
 
-const tabLabels = { overview: "Overview", projects: "Projects", posts: "Posts", repositories: "Repositories" };
+const tabLabels = { overview: "Overview", projects: "Projects", posts: "Posts", repositories: "Repositories", analyzer: "GitHub Analyzer" };
 type Tab = keyof typeof tabLabels;
 const emptyEditor = { headline: "", about: "", skills: "", careerInterests: "", portfolioUrl: "", socialLinks: "" };
 
@@ -47,7 +48,7 @@ export function Profile({ slug, initialTab, social, openComposer, requireAuth }:
   const [loadVersion, setLoadVersion] = useState(0);
   const listed = social.people.find((person) => person.username === username);
   const previewPerson = social.preview && Boolean(listed);
-  const selectedTab = previewPerson && activeTab === "repositories" ? "overview" : activeTab;
+  const selectedTab = previewPerson && (activeTab === "repositories" || activeTab === "analyzer") ? "overview" : activeTab;
   const invalidUsername = !!username && !/^[a-z0-9-]{1,39}$/i.test(username);
   const token = own && !social.preview ? social.user?.token : undefined;
   const canLoadPortfolio = !previewPerson && !invalidUsername &&
@@ -227,7 +228,7 @@ export function Profile({ slug, initialTab, social, openComposer, requireAuth }:
         </form>}
       </div>
       <div className={styles.tabs} aria-label="Profile sections">
-        {(Object.entries(tabLabels) as [Tab, string][]).filter(([key]) => !previewPerson || key !== "repositories").map(([value, label]) => (
+        {(Object.entries(tabLabels) as [Tab, string][]).filter(([key]) => !previewPerson || (key !== "repositories" && key !== "analyzer")).map(([value, label]) => (
           <button key={value} type="button" aria-pressed={selectedTab === value} onClick={() => setActiveTab(value)}>{label}</button>
         ))}
       </div>
@@ -235,6 +236,7 @@ export function Profile({ slug, initialTab, social, openComposer, requireAuth }:
 
     <div className={styles.profileLayout}>
       <div className={styles.profileMain}>
+        {selectedTab === "analyzer" && <GitHubAnalyzer key={username} username={username || person.username} />}
         {selectedTab === "overview" && <>
           <IdentityCard person={person} headline={headline} profile={githubProfile} skills={cardSkills} verified={githubProfile?.githubVerified === true} notice={social.setNotice} />
           {(publicAbout || own || socialLinks.length > 0 || person.careerInterests) && <PortfolioSection id="profile-about" title="About" action={
@@ -284,7 +286,7 @@ export function Profile({ slug, initialTab, social, openComposer, requireAuth }:
           {(selectedTab === "overview" ? posts.slice(0, 2) : posts).map((post) => <ActivityCard key={post.id} post={post} social={social} requireAuth={requireAuth} />)}
           {!posts.length && !postsLoading && !postsError && <Empty title="No activity yet" action={own ? <button className={styles.secondary} onClick={() => openComposer()}>Create a post</button> : undefined} />}
         </section>}
-        {selectedTab !== "repositories" && <>
+        {selectedTab !== "repositories" && selectedTab !== "analyzer" && <>
           {postsLoading && <Loading />}
           {postsError && <Empty title="Couldn’t load profile activity" action={<button className={styles.secondary} onClick={() => setLoadVersion((n) => n + 1)}>Retry</button>} />}
           {selectedTab !== "overview" && nextCursor && <More pending={more} onClick={loadMore} />}
