@@ -1,4 +1,6 @@
 "use client";
+import { doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 /* eslint-disable @next/next/no-img-element */
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -88,13 +90,6 @@ export function FollowControl({ person, social, requireAuth, compact = false }: 
 
 const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
 const typeLabels = { general: "Update", launch: "Project launch", learning: "Learning", milestone: "Milestone" };
-const previewComment: DevFeedComment = {
-  id: "patchwork-comment", postId: "patchwork", authorId: "priya", authorUsername: "priya-nair",
-  authorDisplayName: "Priya Nair", authorAvatarUrl: "/social/priya.jpg",
-  content: "The retry history looks great. I’d love to try this with a few BullMQ queues.",
-  createdAt: "2026-11-18T10:30:00Z",
-};
-
 export function ActivityCard({ post, social, requireAuth, detail = false }: {
   post: DevFeedPost; social: SocialState; requireAuth: () => void; detail?: boolean;
 }) {
@@ -106,11 +101,16 @@ export function ActivityCard({ post, social, requireAuth, detail = false }: {
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
   const [badImage, setBadImage] = useState(false);
+  const [body,setBody]=useState(post.content);
+  const [draft,setDraft]=useState(post.content);
+  const [editing,setEditing]=useState(false);
+  const [deleted,setDeleted]=useState(false);
+  const [mutating,setMutating]=useState(false);
   const liked = social.liked.includes(post.id);
   const saved = social.savedPosts.some((item) => item.id === post.id);
   const author = post.authorDisplayName || post.authorUsername;
   const localComments = social.comments[post.id] || [];
-  const shownComments = social.preview ? [...(post.id === "patchwork" ? [previewComment] : []), ...localComments] : commentList;
+  const shownComments = social.preview ? localComments : commentList;
   const commentCount = social.preview ? post.commentsCount + localComments.length : commentList?.length ?? post.commentsCount;
   const image = safeImage(post.imageUrl);
   const date = new Date(post.createdAt);
@@ -172,6 +172,7 @@ export function ActivityCard({ post, social, requireAuth, detail = false }: {
     }
   }
 
+  if (deleted) return null;
   return <article className={styles.post} id={`post-${post.id}`}>
     <div className={styles.postHeader}>
       <Link href={publisherUrl} aria-label={author}><Avatar name={author} src={post.authorAvatarUrl} size={42} /></Link>
@@ -185,7 +186,8 @@ export function ActivityCard({ post, social, requireAuth, detail = false }: {
       </span>}
     </div>
 
-    <p className={styles.postText}>{post.content}</p>
+    {editing ? <form onSubmit={async e=>{e.preventDefault();if(!db||!draft.trim())return;setMutating(true);try{await updateDoc(doc(db,"posts",post.id),{content:draft.trim()});setBody(draft.trim());setEditing(false);}catch{social.setNotice("Could not edit post.");}finally{setMutating(false);}}}><textarea className="w-full border rounded p-2" aria-label="Edit post" value={draft} maxLength={3000} onChange={e=>setDraft(e.target.value)}/><button className={styles.primary} disabled={mutating||!draft.trim()}>Save</button><button type="button" className={styles.secondary} onClick={()=>setEditing(false)}>Cancel</button></form>:<p className={styles.postText}>{body}</p>}
+    {!social.preview&&social.user?.uid===post.authorId&&<div className="flex gap-2 my-2"><button type="button" className={styles.secondary} onClick={()=>{setDraft(body);setEditing(true);}}>Edit</button><button type="button" className={styles.secondary} disabled={mutating} onClick={async()=>{if(!db||!window.confirm("Delete this post?"))return;setMutating(true);try{await deleteDoc(doc(db,"posts",post.id));setDeleted(true);}catch{social.setNotice("Could not delete post.");}finally{setMutating(false);}}}>Delete</button></div>}
 
     {post.type === "launch" ? (
       <div className={styles.postProject}>

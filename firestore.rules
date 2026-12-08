@@ -80,6 +80,28 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == resource.data.authorId;
     }
 
+    match /directMessages/{messageId} {
+      allow read: if signedIn() && (resource.data.senderId == request.auth.uid || resource.data.recipientId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['senderId','recipientId','text','createdAt'])
+        && request.resource.data.senderId == request.auth.uid && request.resource.data.recipientId is string
+        && request.resource.data.recipientId != request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.recipientId))
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+        && request.resource.data.createdAt == request.time;
+    }
+    match /collaborationRequests/{requestId} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || resource.data.requesterId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['projectId','ownerId','requesterId','note','status','createdAt'])
+        && request.resource.data.requesterId == request.auth.uid && request.resource.data.ownerId != request.auth.uid
+        && requestId == request.resource.data.projectId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.projectId)).data.authorId == request.resource.data.ownerId
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.projectId)).data.type == 'launch'
+        && request.resource.data.note is string && request.resource.data.note.size() > 0 && request.resource.data.note.size() <= 1000
+        && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && resource.data.ownerId == request.auth.uid && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted','declined'];
+    }
     match /follows/{followId} {
       allow read: if true;
       allow create: if signedIn() && request.auth.uid == request.resource.data.followerId

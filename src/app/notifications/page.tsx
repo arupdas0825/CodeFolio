@@ -1,47 +1,9 @@
 "use client";
-
-import { useState } from "react";
+import {useEffect,useState} from "react";
+import {collection,onSnapshot,query,where,limit} from "firebase/firestore";
+import {db} from "@/lib/firebase";
+import {useWorkspace} from "@/components/social/Workspace";
 import Link from "next/link";
-import { ArrowRight, Bell, Check, MessageCircle, Rocket, UserPlus } from "lucide-react";
-import { Empty } from "@/components/social/SocialUI";
-import { useWorkspace } from "@/components/social/Workspace";
 import styles from "@/components/social/social.module.css";
-
-const examples = [
-  { id: "launch", label: "Maya Chen shipped Patchwork", description: "A dashboard for monitoring background jobs.", href: "/projects/patchwork", icon: Rocket, time: "2h" },
-  { id: "comment", label: "Priya Nair commented on Patchwork", description: "“The retry history looks great.”", href: "/projects/patchwork", icon: MessageCircle, time: "3h" },
-  { id: "follow", label: "Discover Jordan Lee", description: "Backend engineering, APIs, and Go.", href: "/u/jordan-lee", icon: UserPlus, time: "1d" },
-];
-
-export default function NotificationsPage() {
-  const { social } = useWorkspace();
-  const [read, setRead] = useState<string[]>([]);
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const unread = examples.length - read.length;
-  const visible = examples.filter((item) => !unreadOnly || !read.includes(item.id));
-
-  return <main className={styles.content + " " + styles.settingsPage}>
-    <header className={styles.pageHeading}>
-      <div><h1>Notifications</h1><p>See updates from across CodeFolio.</p></div>
-      {social.preview && <span className={styles.previewBadge}>Preview mode</span>}
-    </header>
-    {social.preview ? <section className={styles.sidePanel}>
-      <div className={styles.inboxToolbar}>
-        <div className={styles.tabs} aria-label="Notification filter">
-          <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
-          <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread ({unread})</button>
-        </div>
-        <button type="button" className={styles.secondary} disabled={!unread} onClick={() => setRead(examples.map((item) => item.id))}><Check size={16} /> Mark all as read</button>
-      </div>
-      {visible.length ? visible.map(({ id, label, description, time, href, icon: Icon }) =>
-        <Link key={id} href={href} className={styles.noticeRow} onClick={() => setRead((current) => current.includes(id) ? current : [...current, id])}>
-          <span className={styles.noticeIcon}><Icon size={19} /></span>
-          <span><strong>{label}</strong><small>{description}</small></span>
-          <span className={styles.noticeTime}>{time}{!read.includes(id) && <i aria-label="Unread" />}</span>
-        </Link>
-      ) : <div className={styles.inboxEmpty}>You’re all caught up.</div>}
-    </section> : <Empty icon={<Bell size={22} />} title="Notifications are available in preview" description="Explore posts and project launches in the feed." action={
-      <Link href="/feed" className={styles.secondary}>Go to feed <ArrowRight size={16} /></Link>
-    } />}
-  </main>;
-}
+type Event={id:string;senderId:string;text:string;createdAt?:{seconds:number}};
+export default function Notifications(){const {social,requireAuth}=useWorkspace(),uid=social.user?.uid;const [events,setEvents]=useState<Event[]>([]),[error,setError]=useState("");useEffect(()=>{if(!db||!uid)return;return onSnapshot(query(collection(db,"directMessages"),where("recipientId","==",uid),limit(500)),s=>setEvents(s.docs.map(d=>({...d.data(),id:d.id} as Event)).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))),()=>setError("Could not load notifications."));},[uid]);return <main className={styles.content}><header className={styles.pageHeading}><div><h1>Notifications</h1><p>Incoming message activity</p></div></header>{!uid?<button className={styles.primary} onClick={requireAuth}>Sign in</button>:<section className={styles.sidePanel}>{error&&<p role="alert">{error}</p>}{events.map(e=><div key={e.id} className="border-b py-3"><strong>Message from {social.people.find(p=>p.uid===e.senderId)?.name||"a CodeFolio member"}</strong><p className="break-words">{e.text.slice(0,120)}</p><Link href="/messages">Open messages</Link></div>)}{!events.length&&!error&&<p>No incoming message activity.</p>}</section>}</main>;}

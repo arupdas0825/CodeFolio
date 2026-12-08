@@ -10,6 +10,7 @@ import { getEveryoneFeed, getFeedForUser, getPost } from "@/services/devfeedServ
 import type { DevFeedPost, PostType } from "@/types/devfeed";
 import { ActivityCard, Avatar, DeveloperRow, Empty, ProjectCard, ProjectCover, Tags, Loading, More } from "./SocialUI";
 import { rankDevelopers } from "./recommendations";
+import { CollaborationRequest } from "./CollaborationRequest";
 import { Network } from "./Network";
 import { GitHubSearch } from "./GitHubSearch";
 import { useWorkspace, WorkspaceLinks } from "./Workspace";
@@ -286,6 +287,7 @@ function PostDetail({ slug, project, social, requireAuth }: { slug: string; proj
     {error ? <Empty title={project ? "Couldn’t load this project" : "Couldn’t load this post"} /> : post && (!project || post.type === "launch") ? <>
       <Heading title={project ? post.project?.title || "Project launch" : "Post"} description={`Published by ${post.authorDisplayName || post.authorUsername}`} />
       <ActivityCard post={post} social={social} requireAuth={requireAuth} detail />
+      {project && <CollaborationRequest post={post} />}
     </> : social.preview || result !== undefined ? <Empty title={project ? "Project not found" : "Post not found"} /> : <Loading />}
   </div>;
 }
