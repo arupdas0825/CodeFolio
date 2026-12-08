@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type FormEvent,
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowUpRight, Bell, Bookmark, ChevronDown, House, LayoutGrid, LogOut, Compass,
+  ArrowUpRight, Bell, ChevronDown, House, LayoutGrid, LogOut, Compass,
   MessageCircle, Plus, Search, Settings, UserRound, Users, X,
 } from "lucide-react";
 import { useAuthModal } from "@/components/auth/AuthModalContext";

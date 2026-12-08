@@ -18,7 +18,9 @@ async function github<T>(path: string): Promise<T> {
   const token = process.env.GITHUB_TOKEN;
   const headers: Record<string, string> = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   if (token) headers.Authorization = "Bearer " + token;
-  const response = await fetch("https://api.github.com" + path, { headers, cache: "no-store", signal: AbortSignal.timeout(12000) });
+  const send = () => fetch("https://api.github.com" + path, { headers, cache: "no-store", signal: AbortSignal.timeout(12000) });
+  let response = await send();
+  if (response.status === 401 && token) { delete headers.Authorization; response = await send(); }
   if (!response.ok) {
     const limited = response.status === 429 || (response.status === 403 && (response.headers.get("x-ratelimit-remaining") === "0" || response.headers.has("retry-after")));
     const reset = Number(response.headers.get("x-ratelimit-reset"));
@@ -42,8 +44,9 @@ async function hydrate(person: Person): Promise<Person> {
 }
 async function search(kind: Kind, term: string, page: number): Promise<Result> {
   const endpoint = kind === "people" ? "users" : kind;
-  const query = term + (kind === "people" ? " in:login,name type:user" : kind === "repositories" ? " in:name,description is:public" : "");
+  const query = kind === "people" && !term ? "followers:>50 type:user" : term + (kind === "people" ? " in:login,name type:user" : kind === "repositories" ? " in:name,description is:public" : "");
   const params = new URLSearchParams({ q: query, per_page: String(PAGE_SIZE), page: String(page) });
+  if (kind === "people" && !term) { params.set("sort", "followers"); params.set("order", "desc"); }
   const result = await github<{ total_count: number; incomplete_results: boolean; items: SearchItem[] }>("/search/" + endpoint + "?" + params);
   let items = result.items;
   let profilesIncomplete = false;
@@ -73,7 +76,7 @@ export async function GET(request: NextRequest) {
   const kind = params.get("kind") || "people";
   const term = (params.get("q") || "").trim().replace(/^@/, "");
   const page = Number(params.get("page") || "1");
-  if (!["people", "repositories", "topics"].includes(kind) || term.length < 2 || term.length > 120 || !/^[\p{L}\p{N}\s._+'#-]+$/u.test(term) || !Number.isInteger(page) || page < 1 || page > 125) {
+  if (!["people", "repositories", "topics"].includes(kind) || (term.length === 0 ? kind !== "people" : term.length < 2 || !/^[\p{L}\p{N}\s._+'#-]+$/u.test(term)) || term.length > 120 || !Number.isInteger(page) || page < 1 || page > 125) {
     return NextResponse.json({ error: "Enter 2–120 characters using a name, username or search keywords." }, { status: 400 });
   }
   const key = JSON.stringify([kind, term.toLowerCase(), page]);

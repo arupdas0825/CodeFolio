@@ -12,6 +12,7 @@ import { ActivityCard, Avatar, DeveloperRow, Empty, ProjectCard, ProjectCover, T
 import { rankDevelopers } from "./recommendations";
 import { CollaborationRequest } from "./CollaborationRequest";
 import { Network } from "./Network";
+import { GitHubDiscovery } from "./GitHubDiscovery";
 import { GitHubSearch } from "./GitHubSearch";
 import { useWorkspace, WorkspaceLinks } from "./Workspace";
 import { Profile } from "./Profile";
@@ -248,23 +249,25 @@ function Projects({ social, openComposer }: { social: SocialState; openComposer:
   const technologies = [...new Set(launches.flatMap((post) => post.project?.stack || []))].sort();
   const projects = launches.filter((post) => isProjectMatch(post, search) && (!technology || post.project?.stack.includes(technology)));
   return <>
-    <Heading title="Projects" description="Discover what the community has shipped." action={
+    <Heading title="Projects" description="Explore public GitHub repositories and projects published on CodeFolio." action={
       <button className={styles.primary} onClick={() => openComposer("launch")}><Plus size={18} /> Showcase a project</button>
     } />
     <div className={styles.projectTools}>
-      <label className={styles.sectionSearch}><Search size={18} /><input type="search" aria-label="Filter by project or technology" placeholder="Search projects or technologies" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+      <label className={styles.sectionSearch}><Search size={18} /><input type="search" aria-label="Filter by project or technology" placeholder="Search GitHub and community projects" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       {technologies.length > 0 && <select className={styles.skillFilter} aria-label="Filter projects by technology" value={technology} onChange={(event) => setTechnology(event.target.value)}>
         <option value="">All technologies</option>
         {technologies.map((item) => <option key={item} value={item}>{item}</option>)}
       </select>}
     </div>
+    <h2 className="font-semibold my-3">CodeFolio community projects</h2>
     {projects.length > 0 && <div className={styles.projectGrid}>
       {projects.map((post) => <ProjectCard key={post.id} post={post} />)}
     </div>}
     {feed.pending && <Loading />}
-    {feed.error && <Empty title="Couldn’t load projects" action={<button className={styles.secondary} onClick={feed.retry}>Retry</button>} />}
+    {feed.error && <Empty title="Couldn’t load community projects" description="GitHub projects are available separately below." action={<button className={styles.secondary} onClick={feed.retry}>Retry</button>} />}
     {!feed.pending && !feed.error && projects.length === 0 && <Empty title={search || technology ? "No matching projects" : "No projects yet"} />}
     {feed.cursor && !feed.error && <More pending={feed.more} onClick={feed.loadMore} />}
+    <GitHubDiscovery kind="repositories" term={search} language={technology} />
   </>;
 }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Bookmark, LayoutGrid, MapPin, Search, Users, UserRound } from "lucide-react";
 import { Avatar, Empty, FollowControl, Loading, Tags } from "./SocialUI";
+import { GitHubDiscovery } from "./GitHubDiscovery";
 import { WorkspaceLinks } from "./Workspace";
 import { rankDevelopers, matchDeveloper } from "./recommendations";
 import type { Developer } from "./preview";
@@ -32,7 +33,7 @@ export function Network({ social, requireAuth, initialTab }: { social: SocialSta
 
   return <>
     <header className={styles.pageHeading}>
-      <div><h1>Developer network</h1><p>Recommendations use shared declared skills, career interests and company.</p></div>
+      <div><h1>Developer network</h1><p>Discover public GitHub developers and connect with CodeFolio members.</p></div>
       {social.preview && <span className={styles.previewBadge}>Preview mode</span>}
     </header>
 
@@ -57,7 +58,7 @@ export function Network({ social, requireAuth, initialTab }: { social: SocialSta
           </div>
           <div className={styles.directoryFilters}>
             <label className={styles.sectionSearch}><Search size={17} />
-              <input type="search" aria-label="Search developers" placeholder="Search by name, skill, or location" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <input type="search" aria-label="Search developers" placeholder="Search GitHub username or name" value={search} onChange={(event) => setSearch(event.target.value)} />
             </label>
             {skills.length > 0 && <select className={styles.skillFilter} value={skill} onChange={(event) => setSkill(event.target.value)} aria-label="Filter by technology">
               <option value="">All technologies</option>
@@ -70,17 +71,18 @@ export function Network({ social, requireAuth, initialTab }: { social: SocialSta
           : !social.directoryLoaded ? <Loading />
           : filter === "following" && !social.user ? <Empty title="Sign in to see who you follow" icon={<Users size={21} />} action={<button className={styles.primary} onClick={requireAuth}>Sign in</button>} />
           : developers.length ? <>
-            <div className={styles.directoryHeading}><h2>{filter === "discover" ? "Explore developers" : "People you follow"}</h2><span>{developers.length} {developers.length === 1 ? "developer" : "developers"}</span></div>
+            <div className={styles.directoryHeading}><h2>{filter === "discover" ? "CodeFolio members" : "People you follow"}</h2><span>{developers.length} {developers.length === 1 ? "developer" : "developers"}</span></div>
             <div className={styles.directoryGrid}>
               {developers.map((person, index) => <DeveloperCard key={person.uid} person={person} tone={index % 4} social={social} requireAuth={requireAuth} />)}
             </div>
           </> : <Empty
             icon={<Users size={21} />}
-            title={term || skill ? "No matching developers" : filter === "following" ? "You haven’t followed anyone yet" : "No developers listed yet"}
+            title={term || skill ? "No matching CodeFolio members" : filter === "following" ? "You haven’t followed anyone yet" : "No developers listed yet"}
             action={term || skill ? <button className={styles.secondary} onClick={() => { setSearch(""); setSkill(""); }}>Clear filters</button>
               : filter === "following" ? <button className={styles.secondary} onClick={() => selectTab("discover")}>Explore developers <ArrowRight size={16} /></button>
               : undefined}
           />}
+        {filter === "discover" && <GitHubDiscovery kind="people" term={search} exclude={[...developers.map(p=>p.username),...(social.user?.username?[social.user.username]:[])]} />}
       </section>
     </div>
   </>;

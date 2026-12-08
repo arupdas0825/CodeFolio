@@ -848,3 +848,5 @@
 @media (max-width: 730px) {
   .installPanel { bottom: calc(66px + env(safe-area-inset-bottom)); }
 }
+
+@media (max-width: 480px) { .directoryGrid { grid-template-columns: minmax(0, 1fr); } }

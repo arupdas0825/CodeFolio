@@ -138,7 +138,30 @@ const DEFAULT_PAGE_SIZE = 20;
 export async function getEveryoneFeed(cursor?: string, pageSize = DEFAULT_PAGE_SIZE, launchesOnly = false) {
   assertFirebase();
   const constraints = launchesOnly ? [where("type", "==", "launch")] : [];
-  return slicePage(await readPostPage(constraints, cursor, pageSize), pageSize);
+  try {
+    return slicePage(await readPostPage(constraints, cursor, pageSize), pageSize);
+  } catch (error) {
+    if (!launchesOnly || !(typeof error === "object" && error !== null && "code" in error && error.code === "failed-precondition")) throw error;
+    // A missing composite index must not hide projects. Scan the existing
+    // chronological public feed in bounded batches and preserve its cursor.
+    const found: DevFeedPost[] = [];
+    let next = cursor;
+    let scanned: DevFeedPost | undefined;
+    let hasMore = false;
+    for (let batch = 0; batch < 8; batch++) {
+      const entries = await readPostPage([], next, 50);
+      const rows = entries.slice(0, 50);
+      hasMore = entries.length > 50;
+      for (const post of rows) {
+        scanned = post;
+        if (post.type === "launch") found.push(post);
+        if (found.length >= pageSize + 1) return slicePage(found, pageSize);
+      }
+      if (!hasMore || !scanned) return { posts: found, nextCursor: null };
+      next = JSON.stringify([scanned.createdAt, scanned.id]);
+    }
+    return { posts: found, nextCursor: hasMore && scanned ? JSON.stringify([scanned.createdAt, scanned.id]) : null };
+  }
 }
 
 async function readPostPage(constraints: QueryConstraint[], cursor: string | undefined, pageSize: number) {
