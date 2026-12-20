@@ -16,7 +16,7 @@ jobs:
           node-version: 22
       - run: |
           cp package-lock.json original.json
-          npm install --package-lock-only --ignore-scripts --no-fund --no-audit next@16 react@19 react-dom@19
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit next@16 react@19.2.9 react-dom@19.2.9 --save-exact
           npm install --package-lock-only --ignore-scripts --no-fund --no-audit
           npm audit fix --package-lock-only --ignore-scripts --omit=dev --audit-level=critical || echo "Review residual advisories"
           node <<'NODE'
